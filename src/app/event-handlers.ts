@@ -1,4 +1,5 @@
 import { observeDashboardFirstInteraction } from '@/components/dashboard-interaction-analytics';
+import { isSingleHostInstall } from '@/config/variant';
 import type {
   AppContext,
   AppModule,
@@ -1155,7 +1156,7 @@ export class EventHandlerManager implements AppModule {
     };
     document.addEventListener('keydown', this.boundUndoHandler);
 
-    const isLocalDev = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    const isLocalDev = isSingleHostInstall(location.hostname);
     this.ctx.container.querySelectorAll<HTMLAnchorElement>('.variant-option').forEach(link => {
       link.addEventListener('click', (e) => {
         const variant = link.dataset.variant;
@@ -2819,7 +2820,7 @@ export class EventHandlerManager implements AppModule {
       `.variant-option[data-variant="${variant}"]`,
     );
     if (!link) return 'unavailable';
-    const isLocalDev = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    const isLocalDev = isSingleHostInstall(location.hostname);
     return this.navigateToVariant(variant, {
       href: link.href,
       isLocalDev,

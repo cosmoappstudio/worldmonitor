@@ -3,6 +3,16 @@ import { isDesktopRuntime } from '@/config/desktop-runtime';
 import { isSiteVariant } from '../../shared/site-variants';
 export { SITE_VARIANTS, isSiteVariant, type SiteVariant } from '../../shared/site-variants';
 
+/**
+ * True where one host serves every variant, so the switcher stores the choice
+ * and reloads instead of leaving for *.worldmonitor.app: local development and
+ * a self-hosted install built with VITE_SELFHOST_UNLOCK=1.
+ */
+export function isSingleHostInstall(hostname: string): boolean {
+  if (hostname === 'localhost' || hostname === '127.0.0.1') return true;
+  return import.meta.env?.VITE_SELFHOST_UNLOCK === '1';
+}
+
 const buildVariant = (() => {
   try {
     return import.meta.env.VITE_VARIANT || 'full';
@@ -43,7 +53,7 @@ export const SITE_VARIANT: string = (() => {
   if (h.startsWith('commodity.')) return 'commodity';
   if (h.startsWith('energy.')) return 'energy';
 
-  if (h === 'localhost' || h === '127.0.0.1') {
+  if (isSingleHostInstall(h)) {
     const stored = loadStoredVariant();
     if (isSiteVariant(stored)) return stored;
     return buildVariant;
