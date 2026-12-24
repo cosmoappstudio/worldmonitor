@@ -73,7 +73,8 @@ RUN npm run build:pro
 
 # Build the Vite frontend (outputs to dist/)
 # Skip blog build — blog-site has its own deps not installed here
-RUN npx tsc && npx vite build
+# The default V8 heap (~1.7 GB on a 4 GB host) is too small for this bundle.
+RUN npx tsc && NODE_OPTIONS=--max-old-space-size=4096 npx vite build
 # Assert the /pro pages survived the public/ -> dist/ copy (#6898). build:pro
 # succeeding proves public/pro/ exists; it does NOT prove Vite copied it, and
 # docker/nginx.conf's SPA fallback would serve the dashboard shell at 200 for a
