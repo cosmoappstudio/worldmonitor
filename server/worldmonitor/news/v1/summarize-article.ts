@@ -39,6 +39,8 @@ import { isFreeAlertTranslation } from '../../../../src/utils/free-translation';
 // Output budget for every mode. A reply that reaches it is refused, not
 // served: it stopped mid-sentence and would be cached as complete (#11589).
 const SUMMARY_MAX_TOKENS = 100;
+// Non-English headlines take more tokens than a one-line English brief.
+const TRANSLATE_MAX_TOKENS = 300;
 
 // Best-effort llm_call telemetry (#4895). This handler bypasses callLlm (the
 // client picks the provider), so it emits its own events.
@@ -560,7 +562,7 @@ export async function summarizeArticle(
               { role: 'user', content: userPrompt },
             ],
             temperature: 0.3,
-            max_tokens: SUMMARY_MAX_TOKENS,
+            max_tokens: mode === 'translate' ? TRANSLATE_MAX_TOKENS : SUMMARY_MAX_TOKENS,
             top_p: 0.9,
             ...extraBody,
           }),
@@ -593,7 +595,7 @@ export async function summarizeArticle(
         // A reply that stopped at the token limit reads like a finished one
         // and would be cached for every caller with the same headlines.
         const finishReason = typeof data.choices?.[0]?.finish_reason === 'string' ? data.choices[0].finish_reason : null;
-        if (isLengthLimitedCompletion(finishReason, usage?.completion_tokens ?? 0, SUMMARY_MAX_TOKENS)) {
+        if (isLengthLimitedCompletion(finishReason, usage?.completion_tokens ?? 0, mode === 'translate' ? TRANSLATE_MAX_TOKENS : SUMMARY_MAX_TOKENS)) {
           console.warn(`[SummarizeArticle:${provider}] Reply stopped at the token limit, rejecting`);
           await emitSummarizeLlmEvent({ provider, model, mode, ok: false, durationMs: Date.now() - llmStartMs, promptChars: llmPromptChars, usage, reason: 'length' });
           return null;
