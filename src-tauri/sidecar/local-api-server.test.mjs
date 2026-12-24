@@ -6545,3 +6545,41 @@ test('stdin bootstrap accepts only a JSON object of env-style keys with string v
   applyStdinBootstrap({ LOCAL_API_TOKEN: 't', FRED_API_KEY: 'f' }, env);
   assert.deepEqual(env, { KEEP: '1', LOCAL_API_TOKEN: 't', FRED_API_KEY: 'f' });
 });
+
+test('self-host operator unlock: only same-origin docker requests get the operator key', async () => {
+  const localApi = await setupApiDir({
+    'echo-key.js': 'export default (req) => Response.json({ key: req.headers.get("x-worldmonitor-key") });',
+  });
+  const saved = { keys: process.env.WORLDMONITOR_VALID_KEYS, token: process.env.LOCAL_API_TOKEN };
+  process.env.WORLDMONITOR_VALID_KEYS = 'wm_operator,wm_second';
+  process.env.LOCAL_API_TOKEN = 'unlock-test-token';
+  const seen = async (options, headers) => {
+    const app = await createLocalApiServer({ port: 0, apiDir: localApi.apiDir, logger: { log() {}, warn() {}, error() {} }, ...options });
+    const { port } = await app.start();
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/api/echo-key`, {
+        headers: { Authorization: 'Bearer unlock-test-token', ...headers },
+      });
+      return (await res.json()).key;
+    } finally {
+      await app.close();
+    }
+  };
+  const on = { mode: 'docker', selfHostUnlock: '1' };
+  const sameOrigin = { 'Sec-Fetch-Site': 'same-origin' };
+  try {
+    assert.equal(await seen(on, sameOrigin), 'wm_operator');
+    assert.equal(await seen(on, { ...sameOrigin, 'X-WorldMonitor-Key': 'wms_anonymous' }), 'wm_operator');
+    assert.equal(await seen(on, { ...sameOrigin, 'X-WorldMonitor-Key': 'wm_caller' }), 'wm_caller');
+    assert.equal(await seen(on, { 'Sec-Fetch-Site': 'cross-site' }), null);
+    assert.equal(await seen(on, {}), null);
+    assert.equal(await seen({ mode: 'docker' }, sameOrigin), null);
+    assert.equal(await seen({ mode: 'desktop-sidecar', selfHostUnlock: '1' }, sameOrigin), null);
+  } finally {
+    await localApi.cleanup();
+    for (const [name, value] of [['WORLDMONITOR_VALID_KEYS', saved.keys], ['LOCAL_API_TOKEN', saved.token]]) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});

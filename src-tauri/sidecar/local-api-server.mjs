@@ -1345,6 +1345,23 @@ function selfHostRelayFetchSiteAllowed(req) {
   }
 }
 
+// Opt-in (WM_SELFHOST_UNLOCK=1, docker mode): this install's own pages act with
+// the operator's key, so Pro routes are served from local data. It grants
+// operator access to anyone who can open the dashboard, so it is only for
+// installs that are not publicly reachable. MCP and OAuth keep their own auth.
+function applySelfHostOperatorUnlock(req, hdrs, requestUrl, context) {
+  if (!context.selfHostUnlock || !selfHostRelayFetchSiteAllowed(req)) return;
+  const path = requestUrl.pathname;
+  if (path === '/api/mcp' || path.startsWith('/api/oauth') || path === '/api/wm-session') return;
+  // A real caller key stays authoritative; only the anonymous session is replaced.
+  const sent = hdrs.get('X-WorldMonitor-Key') || hdrs.get('X-Api-Key') || '';
+  if (sent && !sent.startsWith('wms_')) return;
+  const operatorKey = (process.env.WORLDMONITOR_VALID_KEYS || '').split(',')[0].trim();
+  if (!operatorKey) return;
+  hdrs.delete('X-Api-Key');
+  hdrs.set('X-WorldMonitor-Key', operatorKey);
+}
+
 function selfHostKeyCookieHeader(req, context, value, maxAgeSeconds) {
   // The bundled nginx stamps its own (http) scheme even behind an outer TLS
   // proxy, so the browser's page origin also counts. Trusting it only ever
@@ -1892,6 +1909,8 @@ function resolveConfig(options = {}) {
   // egress sets WORLDMONITOR_SELFHOST_RELAY=off (KTD8).
   const relaySetting = String(options.selfHostRelay ?? process.env.WORLDMONITOR_SELFHOST_RELAY ?? '').trim().toLowerCase();
   const selfHostRelay = mode === 'docker' && !['off', 'false', '0'].includes(relaySetting);
+  const selfHostUnlock = mode === 'docker'
+    && String(options.selfHostUnlock ?? process.env.WM_SELFHOST_UNLOCK ?? '').trim() === '1';
   const publicHttps = String(options.publicHttps ?? process.env.WORLDMONITOR_PUBLIC_HTTPS ?? '').trim() === '1';
   // Programmatic dev/test escape hatch only; CLI/env startup keeps private remoteBase blocked.
   const allowPrivateRemoteBase = options.allowPrivateRemoteBase === true;
@@ -1922,6 +1941,7 @@ function resolveConfig(options = {}) {
     mode,
     cloudFallback,
     selfHostRelay,
+    selfHostUnlock,
     publicHttps,
     selfHostVerdicts: new Map(),
     selfHostVerdictChecks: new Map(),
@@ -3006,6 +3026,7 @@ async function dispatch(requestUrl, req, routes, context) {
     const body = ['GET', 'HEAD'].includes(req.method) ? undefined : await readBody(req);
     const hdrs = toHeaders(req.headers, { stripOrigin: true });
     hdrs.set('Origin', `http://127.0.0.1:${context.port}`);
+    applySelfHostOperatorUnlock(req, hdrs, requestUrl, context);
     // The OpenSky route is product-only. Its local handler requires the
     // desktop product key in addition to the native transport token that was
     // verified above. Inject it inside the sidecar so the renderer never sees

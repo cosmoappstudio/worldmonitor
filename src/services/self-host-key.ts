@@ -292,7 +292,17 @@ export function startSelfHostKeyService(): void {
   ensureStarted();
 }
 
+/**
+ * The operator of this install built it with `WM_SELFHOST_UNLOCK=1`: Pro panels
+ * are served from the install's own data, so no desktop key is needed. The
+ * sidecar enforces the matching server switch.
+ */
+export function isSelfHostOperatorUnlocked(): boolean {
+  return import.meta.env?.VITE_SELFHOST_UNLOCK === '1';
+}
+
 export function isSelfHostKeyUnlocked(): boolean {
+  if (isSelfHostOperatorUnlocked()) return true;
   return unlock === 'unlocked' && withinGrace(lastActiveVerifiedAt);
 }
 

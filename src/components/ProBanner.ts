@@ -1,4 +1,5 @@
 import { trackGateHit, trackProBannerClick } from '@/services/analytics';
+import { isSelfHostOperatorUnlocked } from '@/services/self-host-key';
 import {
   onEntitlementChange,
   onEntitlementVerificationChange,
@@ -333,6 +334,7 @@ function resolveEffectiveBannerPremium(): EffectiveBannerPremium {
 }
 
 export function showProBanner(container: HTMLElement): void {
+  if (isSelfHostOperatorUnlocked()) return;
   // Cache container even on early-return paths so the entitlement-change
   // listener can re-mount on a downgrade. App.ts calls this once at init
   // regardless of premium state, so caching here covers both "initially

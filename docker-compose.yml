@@ -27,6 +27,7 @@ services:
         VITE_LIVE_MEDIA_PANELS_ENABLED: "${VITE_LIVE_MEDIA_PANELS_ENABLED:-true}"
         VITE_COUNTRY_OVERRIDES_URL: "${VITE_COUNTRY_OVERRIDES_URL:-}"
         VITE_PMTILES_URL: "${VITE_PMTILES_URL:-}"
+        VITE_SELFHOST_UNLOCK: "${WM_SELFHOST_UNLOCK:-}"
     image: ghcr.io/koala73/worldmonitor-selfhosted:${WM_IMAGE_TAG:-main}
     container_name: worldmonitor
     ports:
@@ -43,6 +44,9 @@ services:
       WS_RELAY_URL: "http://ais-relay:3004"
       # Operator keys accepted by MCP and REST through X-WorldMonitor-Key.
       WORLDMONITOR_VALID_KEYS: "${WORLDMONITOR_VALID_KEYS:-}"
+      # 1 = this install's own dashboard uses the first operator key, so Pro
+      # panels work from local data. Needs `up -d --build`. Private installs only.
+      WM_SELFHOST_UNLOCK: "${WM_SELFHOST_UNLOCK:-}"
       RELAY_SHARED_SECRET: "${RELAY_SHARED_SECRET:?RELAY_SHARED_SECRET required — generate with: openssl rand -hex 32}"
       WORLDMONITOR_RELAY_KEY: "${WORLDMONITOR_RELAY_KEY:-}"
       # Desktop-key relay. A browser user who enters their own paid desktop key

@@ -14,6 +14,7 @@
  * gates that are correctly independent.
  */
 
+import { isSelfHostOperatorUnlocked } from '../self-host-key';
 import type { AuthSession } from '../auth-state';
 import { getSubscription } from '../billing';
 import { deriveBillingUxState } from '../billing-state';
@@ -59,7 +60,7 @@ function readExportGateInputs(authState: AuthSession): ExportGateInputs {
   const entitlement = getEntitlementState();
   return {
     gateActive: isExportGateActive(),
-    desktopKeyPresent: getSecretState('WORLDMONITOR_API_KEY').present,
+    desktopKeyPresent: getSecretState('WORLDMONITOR_API_KEY').present || isSelfHostOperatorUnlocked(),
     authPending: authState.isPending,
     signedIn: Boolean(authState.user),
     features: entitlement
