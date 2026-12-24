@@ -59,6 +59,7 @@
       "../shared/selfhost-relay-paths.js",
       "../shared/ema-issuer.js",
       "sidecar/local-api-server.mjs",
+      "sidecar/selfhost-translate.mjs",
       "sidecar/package.json",
       "sidecar/node",
       "../data",

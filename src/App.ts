@@ -1,4 +1,7 @@
 import type { Monitor, PanelConfig, MapLayers } from '@/types';
+import { swapVariantView } from '@/services/variant-view-memory';
+import { startScreenTranslation } from '@/services/screen-translation';
+import { isSelfHostOperatorUnlocked } from '@/services/self-host-key';
 import { WEB_APP_ORIGIN } from '@/config/web-origin';
 import {
   isStockResearchPath,
@@ -1238,6 +1241,16 @@ export class App {
           return true;
         },
       });
+      if (
+        isSelfHostOperatorUnlocked()
+        && appliedPanelLayoutVariant
+        && appliedPanelLayoutVariant !== currentVariant
+        && swapVariantView(appliedPanelLayoutVariant, currentVariant)
+      ) {
+        localStorage.setItem(STORAGE_KEYS.variant, currentVariant);
+        localStorage.setItem(STORAGE_KEYS.panelLayoutVariant, currentVariant);
+        appliedPanelLayoutVariant = currentVariant;
+      }
       const probeKey = 'wm-storage-capability-probe';
       localStorage.setItem(probeKey, '1');
       localStorage.removeItem(probeKey);
@@ -2668,6 +2681,7 @@ export class App {
     // localStorage and the URL), so the locale loads while the database opens.
     // A failed load is still thrown below, where it is awaited.
     const i18nReady = initI18n();
+    if (isSelfHostOperatorUnlocked()) startScreenTranslation(getCurrentLanguage());
     i18nReady.catch(() => {});
     // initI18n() sets the language synchronously, so the digest the data
     // loader will ask for is known now. Starting it here means the first news

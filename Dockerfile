@@ -134,6 +134,7 @@ COPY --chown=appuser:appgroup docker/validate-session-secret.mjs /app/validate-s
 
 # API server
 COPY --from=builder --chown=appuser:appgroup /app/src-tauri/sidecar/local-api-server.mjs ./local-api-server.mjs
+COPY --from=builder --chown=appuser:appgroup /app/src-tauri/sidecar/selfhost-translate.mjs ./selfhost-translate.mjs
 COPY --from=builder --chown=appuser:appgroup /app/src-tauri/sidecar/package.json ./package.json
 COPY --from=builder --chown=appuser:appgroup /app/shared/llm-health-providers.js ./shared/llm-health-providers.js
 COPY --from=builder --chown=appuser:appgroup /app/shared/desktop-key-access.js ./shared/desktop-key-access.js

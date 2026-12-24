@@ -1,5 +1,4 @@
 import { Panel } from './Panel';
-import { autoTranslateHeadlines } from '@/services/auto-translate-headlines';
 import { isSelfHostOperatorUnlocked } from '@/services/self-host-key';
 import { WindowedList } from './VirtualList';
 import type { NewsItem, ClusteredEvent, DeviationLevel, RelatedAsset, RelatedAssetContext } from '@/types';
@@ -73,7 +72,6 @@ export class NewsPanel extends Panel {
   private onRelatedAssetsClear?: () => void;
   private isFirstRender = true;
   private translateAllowed = false;
-  private stopAutoTranslate: (() => void) | null = null;
   private readonly accessUnsubscribers: Array<() => void> = [];
   /** Article IDs that arrived while the user was away (#4923) — their NEW
    * ribbons persist until seen instead of expiring with the 2-min window. */
@@ -159,9 +157,6 @@ export class NewsPanel extends Panel {
     this.setupActivityTracking();
     this.initWindowedList();
     this.setupContentDelegation();
-    if (isSelfHostOperatorUnlocked() && getCurrentLanguage() !== 'en') {
-      this.stopAutoTranslate = autoTranslateHeadlines(this.content, getCurrentLanguageTag());
-    }
   }
 
   private initWindowedList(): void {
@@ -393,7 +388,8 @@ export class NewsPanel extends Panel {
 
   /** The translate control renders for a reader with access whose UI is not English. */
   private showTranslate(): boolean {
-    return getCurrentLanguage() !== 'en' && this.translateAllowed;
+    // A self-hosted install translates the whole screen by itself.
+    return getCurrentLanguage() !== 'en' && this.translateAllowed && !isSelfHostOperatorUnlocked();
   }
 
   private async handleTranslate(element: HTMLElement, text: string): Promise<void> {
@@ -1194,7 +1190,6 @@ export class NewsPanel extends Panel {
    * Clean up resources
    */
   public destroy(): void {
-    this.stopAutoTranslate?.();
     this.clearSearchReveal();
     this.renderRequestId += 1;
     // Clean up windowed list

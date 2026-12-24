@@ -7,7 +7,6 @@
  * per-provider fetch endpoints.
  */
 
-import { isSelfHostOperatorUnlocked } from '@/services/self-host-key';
 import { mlWorker } from './ml-worker';
 import { getRpcBaseUrl, getRpcErrorStatusCode } from '@/services/rpc-client';
 import { SITE_VARIANT } from '@/config';
@@ -436,13 +435,9 @@ export async function translateText(
   // model. Anything else from a free browser is never sent.
   const pro = hasPremiumAccess();
   const freeAlert = isFreeAlertTranslation(text, targetLang);
-  // A self-hosted install translates with its own OpenAI-compatible endpoint
-  // (LLM_API_URL), which the summary chain does not list.
-  const providers: Array<{ featureId?: RuntimeFeatureId; provider: string; label: string }> =
-    isSelfHostOperatorUnlocked() ? [{ provider: 'generic', label: 'LLM' }] : API_PROVIDERS;
-  const totalSteps = providers.length;
-  for (const [i, providerDef] of providers.entries()) {
-    if (providerDef.featureId && !isFeatureAvailable(providerDef.featureId)) continue;
+  const totalSteps = API_PROVIDERS.length;
+  for (const [i, providerDef] of API_PROVIDERS.entries()) {
+    if (!isFeatureAvailable(providerDef.featureId)) continue;
     const desktopLocal = providerDef.provider === 'ollama' && isDesktopRuntime();
     if (!pro && !desktopLocal && !freeAlert) continue;
     // Pro translation carries the caller's credential through the summary

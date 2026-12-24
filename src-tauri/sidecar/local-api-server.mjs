@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { translateBatch } from './selfhost-translate.mjs';
 import http, { createServer } from 'node:http';
 import https from 'node:https';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
@@ -2651,6 +2652,21 @@ async function dispatch(requestUrl, req, routes, context) {
     && shouldRelayForSelfHostKey(selfHostKey, context)
   ) {
     return relayToCloudWithSelfHostKey(requestUrl, req, context, selfHostKey);
+  }
+
+  if (requestUrl.pathname === '/api/selfhost-translate') {
+    if (!context.selfHostUnlock || req.method !== 'POST' || !selfHostRelayFetchSiteAllowed(req)) {
+      return json({ error: 'Not found' }, 404);
+    }
+    try {
+      const payload = JSON.parse((await readBody(req, 64 * 1024)).toString('utf8'));
+      const result = await translateBatch(payload);
+      if (result.status !== 200) context.logger.warn(`[selfhost-translate] ${result.body.error}`);
+      return json(result.body, result.status);
+    } catch (error) {
+      context.logger.warn(`[selfhost-translate] ${error.message}`);
+      return json({ error: 'Translation failed' }, 502);
+    }
   }
 
   if (requestUrl.pathname === '/api/local-status') {
